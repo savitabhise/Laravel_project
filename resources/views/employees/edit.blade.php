@@ -60,17 +60,18 @@
         <div class="grid md:grid-cols-3 gap-4">
             <div>
                 <label class="block font-medium">Country</label>
-                <input type="text" name="country" value="{{ $employee->country }}" class="w-full border rounded-lg px-3 py-2">
+                <select id="country" name="country" class="w-full border rounded-lg px-3 py-2"></select>
             </div>
             <div>
                 <label class="block font-medium">State</label>
-                <input type="text" name="state" value="{{ $employee->state }}" class="w-full border rounded-lg px-3 py-2">
+                <select id="state" name="state" class="w-full border rounded-lg px-3 py-2"></select>
             </div>
             <div>
                 <label class="block font-medium">City</label>
-                <input type="text" name="city" value="{{ $employee->city }}" class="w-full border rounded-lg px-3 py-2">
+                <select id="city" name="city" class="w-full border rounded-lg px-3 py-2"></select>
             </div>
         </div>
+
 
         <div>
             <label class="block font-medium">Address</label>
@@ -83,4 +84,94 @@
         </div>
     </form>
 </div>
+
+<script>
+$(function() {
+    // If editing, Laravel will provide these variables via Blade interpolation
+    const existingCountry = @json(old('country', $employee->country ?? null));
+    const existingState   = @json(old('state', $employee->state ?? null));
+    const existingCity    = @json(old('city', $employee->city ?? null));
+
+    // Helper to clear a select and set placeholder
+    function emptySelect($sel, placeholder){
+        $sel.empty();
+        $sel.append($('<option>').val('').text(placeholder));
+    }
+
+    // Load countries
+    function loadCountries() {
+        emptySelect($('#country'), '-- Select Country --');
+        $.get('/locations/countries', function(data){
+            data.forEach(c => {
+                // c has name, iso2, etc.
+                const $opt = $('<option>')
+                    .val(c.name)                // store name in DB
+                    .text(c.name)
+                    .attr('data-iso2', c.iso2); // use iso2 to request states
+                $('#country').append($opt);
+            });
+
+            // If editing, set selected and trigger load states
+            if (existingCountry) {
+                $('#country').val(existingCountry).change();
+            }
+        });
+    }
+
+    // Load states for given countryIso2
+    function loadStates(countryIso2) {
+        emptySelect($('#state'), '-- Select State --');
+        emptySelect($('#city'), '-- Select City --');
+        if (!countryIso2) return;
+        $.get('/locations/states?country=' + countryIso2, function(data){
+            data.forEach(s => {
+                const $opt = $('<option>')
+                    .val(s.name)    // store name
+                    .text(s.name)
+                    .attr('data-iso2', s.iso2);
+                $('#state').append($opt);
+            });
+
+            if (existingState) {
+                $('#state').val(existingState).change();
+            }
+        });
+    }
+
+    // Load cities for given countryIso2 & stateIso2
+    function loadCities(countryIso2, stateIso2) {
+        emptySelect($('#city'), '-- Select City --');
+        if (!countryIso2 || !stateIso2) return;
+        $.get('/locations/cities?country=' + countryIso2 + '&state=' + stateIso2, function(data){
+            data.forEach(ci => {
+                const $opt = $('<option>')
+                    .val(ci.name)
+                    .text(ci.name);
+                $('#city').append($opt);
+            });
+
+            if (existingCity) {
+                $('#city').val(existingCity);
+            }
+        });
+    }
+
+    // When country select changes: fetch states
+    $('#country').on('change', function(){
+        const iso2 = $(this).find(':selected').data('iso2');
+        loadStates(iso2);
+    });
+
+    // When state select changes: fetch cities
+    $('#state').on('change', function(){
+        const countryIso2 = $('#country').find(':selected').data('iso2');
+        const stateIso2   = $(this).find(':selected').data('iso2');
+        loadCities(countryIso2, stateIso2);
+    });
+
+    // initial load
+    loadCountries();
+});
+</script>
+
 @endsection

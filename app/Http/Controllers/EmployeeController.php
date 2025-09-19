@@ -11,7 +11,10 @@ class EmployeeController extends Controller
     public function index()
     {
         $employees = Employee::with(['company','manager'])->get();
-        return view('employees.index', compact('employees'));
+        $companies = Company::all();
+        $positions = Employee::select('position')->distinct()->pluck('position');
+
+        return view('employees.index', compact('employees','companies','positions'));
     }
 
     public function create()

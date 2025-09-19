@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'universal' => [
+        'api_token' => env('UNIVERSAL_API_TOKEN'),
+        'user_email' => env('UNIVERSAL_USER_EMAIL'),
+    ],
+
+    'csc' => [
+        'key' => env('X-CSCAPI-KEY'),
+    ],
+
+
 ];

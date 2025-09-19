@@ -12,3 +12,6 @@ Route::get('/', function () {
 Route::resource('companies', CompanyController::class);
 Route::resource('employees', EmployeeController::class);
 
+Route::get('locations/countries', [LocationController::class,'countries']);
+Route::get('locations/states',    [LocationController::class,'states']);
+Route::get('locations/cities',    [LocationController::class,'cities']);
